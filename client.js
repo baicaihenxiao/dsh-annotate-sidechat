@@ -907,11 +907,13 @@ window.__ModuleLoader__.load({
          * drop the last reference when the user left the side chat open there,
          * so coming back tore that generation down and reopened a new one under
          * the panel in the same commit, and the panel stayed blank until reload.
+         * From DSH 0.3.0 a session's messages are assembled only while a reference
+         * keeps the `conversation` facet; older hosts ignore the option.
          */
         hold(childId) {
           let reference = held.get(childId);
           if (reference === undefined) {
-            reference = ctx.sessions.retain(childId, { source: 'sidebarChat' });
+            reference = ctx.sessions.retain(childId, { source: 'sidebarChat', facets: { conversation: true } });
             held.set(childId, reference);
           }
           return reference;

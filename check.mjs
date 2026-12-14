@@ -669,15 +669,19 @@ assert.match(source, /setInherited\(typeof boundaryTurn === 'number' && boundary
 {
   const chats = injected.chats;
   const counts = { retained: 0, released: 0 };
+  let retainOptions;
   const originalRetain = ctx.sessions.retain;
-  ctx.sessions.retain = () => {
+  ctx.sessions.retain = (id, options) => {
     counts.retained += 1;
+    retainOptions = options;
     return { ready: Promise.resolve(), binding: { session: {} }, release: () => { counts.released += 1; } };
   };
   const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
   chats.ensure('note-held', { parentId: 'held-parent', index: 1, childId: 'child-held' });
   chats.bindTab('held-parent', 'tab-held', 'note-held');
   assert.equal(chats.hold('child-held'), chats.hold('child-held'), 'every mount of the page shares one reference');
+  // Without the facet a 0.3.0 host assembles no messages, so a panel not also open in the main column stays empty.
+  assert.equal(retainOptions?.facets?.conversation, true, 'the page keeps its side chat\'s messages assembled');
   assert.equal(counts.retained, 1, 'retained once however often the body remounts');
   chats.drop('child-held');
   await tick();
