@@ -447,8 +447,8 @@ for (const key of ['action.toMain', 'action.toSide', 'guide.description', 'sideC
 // The stubs accept anything; the host's SlotCore refuses a second declaration
 // of a child slot and a second occupant of a single one. ui-subagent ships in
 // every Web profile and owns `sidebar.chat.conversation`, so this plugin's
-// registrations must fit beside its own, in either load order. 0.2.0-rc.2
-// ships dsh-client-ui-slots beside the `dsh` bin; 0.2.1-rc.2 only bundles
+// registrations must fit beside its own, in either load order. 0.2.0-rc.2 and
+// 0.3.0 ship dsh-client-ui-slots beside the `dsh` bin; 0.2.1-rc.2 only bundles
 // SlotCore into the web app, so point DSH_SLOTS_MODULE at a separately
 // installed dsh-client-ui-slots/lib/index.js. Without either the replay is
 // skipped, and says so.
@@ -464,7 +464,12 @@ const slotsModule = hostSlotsModule();
 if (slotsModule === undefined) {
   console.log('skip — no dsh-client-ui-slots beside the local dsh (0.2.1-rc.2 does not ship it): the real slot registry replay did not run; set DSH_SLOTS_MODULE to a dsh-client-ui-slots/lib/index.js to run it');
 } else {
-  const { SlotCore } = await import(pathToFileURL(slotsModule).href);
+  let { SlotCore } = await import(pathToFileURL(slotsModule).href);
+  // From 0.3.0 index.js is an empty host half, and SlotCore is in the client bundle beside it.
+  if (SlotCore === undefined) {
+    new Function(readFileSync(join(dirname(slotsModule), 'client.js'), 'utf8'))();
+    ({ SlotCore } = loads.at(-1).factory());
+  }
   const subagent = [
     [{ name: 'sidebar.right.pane.tab', key: 'subagentchat', children: { 'sidebar.chat.conversation': { kind: 'single', scope: 'session' } } }, () => null],
     [{ name: 'sidebar.chat.conversation' }, () => null],
